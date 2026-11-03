@@ -1,0 +1,45 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Comments from '../../components/Comments.astro';
+import { CATEGORIES } from '../../config';
+import { asset, formatDate, getPosts, postNumber, postUrl, readingMinutes, url } from '../../utils';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { num: String(postNumber(post)) },
+    // posts 按编号倒序：i-1 是更新的一篇，i+1 是更早的一篇
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+  }));
+}
+
+const { post, newer, older } = Astro.props;
+const { Content } = await render(post);
+const { title, date, category, tags, description, cover } = post.data;
+---
+
+<Base title={title} description={description} image={cover && asset(cover)}>
+  <article class='article' data-pagefind-body>
+    <header class='article-head'>
+      <h1>{title}</h1>
+      <div class='meta'>
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        <a class={`chip chip-${category}`} href={url(`/category/${category}/`)}>{CATEGORIES[category].name}</a>
+        <span>约 {readingMinutes(post.body)} 分钟</span>
+        {tags.map((tag) => <a class='tag' href={url(`/tags/${tag}/`)}>#{tag}</a>)}
+      </div>
+    </header>
+    {cover && <img class='cover' src={asset(cover)} alt='' />}
+    <div class='prose'>
+      <Content />
+    </div>
+  </article>
+
+  <nav class='pager'>
+    {older ? <a href={postUrl(older)}>← {older.data.title}</a> : <span />}
+    {newer ? <a href={postUrl(newer)}>{newer.data.title} →</a> : <span />}
+  </nav>
+
+  <Comments term={String(postNumber(post))} />
+</Base>

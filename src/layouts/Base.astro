@@ -1,0 +1,52 @@
+---
+import '../styles/global.css';
+import Sidebar from '../components/Sidebar.astro';
+import { SITE } from '../config';
+import { url } from '../utils';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
+const { title, description = SITE.description, image } = Astro.props;
+const pageTitle = title ? `${title} - ${SITE.title}` : SITE.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang='zh-CN'>
+  <head>
+    <meta charset='utf-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1' />
+    <title>{pageTitle}</title>
+    <meta name='description' content={description} />
+    <link rel='canonical' href={canonical} />
+    <link rel='icon' type='image/svg+xml' href={url('/favicon.svg')} />
+    <link rel='alternate' type='application/rss+xml' title={SITE.title} href={url('/rss.xml')} />
+    <meta property='og:title' content={pageTitle} />
+    <meta property='og:description' content={description} />
+    {image && <meta property='og:image' content={new URL(image, Astro.site)} />}
+    <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css' />
+    <script is:inline>
+      // 在首屏渲染前应用主题，避免闪烁
+      try {
+        const saved = localStorage.getItem('theme');
+        if (saved) document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class='layout'>
+      <Sidebar currentPath={Astro.url.pathname} />
+      <main class='main'>
+        <slot />
+        <footer class='footer'>
+          © {new Date().getFullYear()} {SITE.author} · 由 <a href='https://astro.build'>Astro</a> 构建 ·
+          <a href={url('/rss.xml')}>RSS</a>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

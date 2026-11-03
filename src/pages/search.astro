@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../utils';
+---
+
+<Base title='搜索'>
+  <header class='hero'><h1>搜索</h1></header>
+  <div id='search'></div>
+  {import.meta.env.DEV && <p class='muted'>本地开发模式下搜索不可用，运行 npm run build && npm run preview 后可体验。</p>}
+  <link href={url('/pagefind/pagefind-ui.css')} rel='stylesheet' />
+  <script is:inline define:vars={{ src: url('/pagefind/pagefind-ui.js') }}>
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => {
+      const ui = new PagefindUI({ element: '#search', showImages: false, translations: { placeholder: '搜索文章…' } });
+      const q = new URLSearchParams(location.search).get('q');
+      if (q) ui.triggerSearch(q);
+    };
+    document.head.appendChild(s);
+  </script>
+</Base>

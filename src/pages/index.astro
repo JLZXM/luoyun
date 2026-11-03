@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { SITE, CATEGORIES } from '../config';
+import { getPosts, url } from '../utils';
+
+const posts = await getPosts();
+const counts = Object.fromEntries(Object.keys(CATEGORIES).map((k) => [k, posts.filter((p) => p.data.category === k).length]));
+---
+
+<Base>
+  <header class='hero'>
+    <h1>{SITE.title}</h1>
+    <p>{SITE.description}</p>
+    <div class='cats'>
+      {
+        Object.entries(CATEGORIES).map(([key, c]) => (
+          <a class={`chip chip-${key}`} href={url(`/category/${key}/`)}>
+            {c.name} · {counts[key]}
+          </a>
+        ))
+      }
+    </div>
+  </header>
+  <PostList posts={posts} />
+</Base>

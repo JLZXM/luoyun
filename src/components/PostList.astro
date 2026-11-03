@@ -1,0 +1,32 @@
+---
+import { CATEGORIES } from '../config';
+import { asset, formatDate, groupByYear, postUrl, url, type Post } from '../utils';
+
+const { posts } = Astro.props as { posts: Post[] };
+---
+
+{posts.length === 0 && <p class='muted'>这里还没有文章。</p>}
+{
+  groupByYear(posts).map(([year, items]) => (
+    <section class='year-group'>
+      <h2 class='year'>{year}</h2>
+      <ul class='post-list'>
+        {items.map((post) => (
+          <li>
+            <a class='post-item' href={postUrl(post)}>
+              {post.data.cover && <img class='thumb' src={asset(post.data.cover)} alt='' loading='lazy' />}
+              <div>
+                <h3>{post.data.title}</h3>
+                {post.data.description && <p>{post.data.description}</p>}
+                <div class='meta'>
+                  <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                  <span class={`chip chip-${post.data.category}`}>{CATEGORIES[post.data.category].name}</span>
+                </div>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
+}

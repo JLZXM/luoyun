@@ -1,0 +1,67 @@
+---
+import { SITE, CATEGORIES } from '../config';
+import { getPosts, postNumber, postUrl, url } from '../utils';
+
+const { currentPath } = Astro.props as { currentPath: string };
+const posts = await getPosts();
+const clean = (p: string) => p.replace(/\/$/, '') || '/';
+const isActive = (href: string) => clean(currentPath) === clean(href);
+const nav = [
+  { href: url('/'), text: '首页' },
+  ...Object.entries(CATEGORIES).map(([key, c]) => ({ href: url(`/category/${key}/`), text: c.name })),
+  { href: url('/about/'), text: '关于' },
+];
+---
+
+<aside class='sidebar'>
+  <div class='sidebar-head'>
+    <a href={url('/')} class='brand'>
+      <img src={url('/favicon.svg')} alt='' width='36' height='36' />
+      <span>{SITE.title}</span>
+    </a>
+    <button class='theme-toggle' type='button' aria-label='切换深浅色' title='切换深浅色'>◐</button>
+  </div>
+
+  <nav class='nav'>
+    {nav.map((item) => <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.text}</a>)}
+  </nav>
+
+  <form class='search' action={url('/search/')} method='get'>
+    <input type='search' name='q' placeholder='搜索文章…' aria-label='搜索文章' />
+  </form>
+
+  <details class='post-index' open>
+    <summary>全部文章 · {posts.length}</summary>
+    <ol>
+      {
+        posts.map((post) => (
+          <li>
+            <a href={postUrl(post)} aria-current={isActive(postUrl(post)) ? 'page' : undefined} title={post.data.title}>
+              <span class='num'>{String(postNumber(post)).padStart(3, '0')}</span>
+              {post.data.title}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </details>
+</aside>
+
+<script>
+  const root = document.documentElement;
+  document.querySelector('.theme-toggle')?.addEventListener('click', () => {
+    const dark = root.dataset.theme
+      ? root.dataset.theme === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try {
+      localStorage.setItem('theme', root.dataset.theme);
+    } catch {}
+  });
+
+  // 窄屏默认收起文章目录
+  if (matchMedia('(max-width: 900px)').matches) {
+    document.querySelector('.post-index')?.removeAttribute('open');
+  }
+  document.querySelector('.post-index [aria-current="page"]')?.scrollIntoView({ block: 'center' });
+</script>
