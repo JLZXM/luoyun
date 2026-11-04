@@ -17,6 +17,9 @@
 npm install                          # 首次安装依赖
 npm run new -- "文章标题" tech       # 新建文章，栏目：life / tech / ai / tools
 npm run dev                          # 本地预览 http://localhost:4321
+npm run new -- "文章标题" life
+写完后把文件里的 draft: true 改成 false，然后提交并推送：
+git add -A && git commit -m "post: 文章标题" && git push
 ```
 
 文章在 `src/content/posts/`，文件名 `序号-标题.md`，序号即网址 `/posts/序号/`。frontmatter：
