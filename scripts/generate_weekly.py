@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
@@ -149,10 +150,13 @@ summary 用不超过 35 个字的中文说明解决什么问题，feature 用不
 """
     body = {"contents": [{"parts": [{"text": prompt + json.dumps(items, ensure_ascii=False)}]}],
             "generationConfig": {"responseMimeType": "application/json"}}
+    if model == "gemini-3.6-flash":
+        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "MINIMAL"}
+    print(f"请求 Gemini 模型 {model}，候选数 {len(items)}", flush=True)
     request = Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                       data=json.dumps(body).encode(),
                       headers={"Content-Type": "application/json", "x-goog-api-key": key})
-    with urlopen(request, timeout=90) as response:
+    with urlopen(request, timeout=240) as response:
         parts = json.load(response)["candidates"][0]["content"]["parts"]
     return validate(json.loads(parts[-1]["text"]), items)
 
@@ -191,6 +195,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", type=date.fromisoformat, default=datetime.now(BEIJING).date())
     parser.add_argument("--output-dir", type=Path, default=POSTS)
+    parser.add_argument("--require-gemini", action="store_true", help="测试时禁止回退到原文")
     args = parser.parse_args()
     path = args.output_dir / f"github-weekly-{args.date}.md"
     if path.exists():
@@ -204,7 +209,12 @@ def main():
         try:
             selected = gemini(items, key)
         except (OSError, HTTPException, ValueError, LookupError, TypeError, AttributeError) as exc:
-            print(f"::warning::Gemini 生成或校验失败 ({type(exc).__name__})，改用仓库简介")
+            reason = f"HTTP {exc.code}" if isinstance(exc, HTTPError) else type(exc).__name__
+            if args.require_gemini:
+                raise RuntimeError(f"Gemini 生成或校验失败 ({reason})") from None
+            print(f"::warning::Gemini 生成或校验失败 ({reason})，改用仓库简介")
+    if args.require_gemini and not selected:
+        raise RuntimeError("未配置 Gemini 密钥或候选不足 6 个")
     mode = "Gemini 中文初稿" if selected else "规则筛选，保留项目原文，请补充中文介绍"
     selected = selected or shortlist(items)
     content = render(args.date, selected)
