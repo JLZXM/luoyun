@@ -1,6 +1,6 @@
 ---
 import { SITE, CATEGORIES } from '../config';
-import { getPosts, postNumber, postUrl, url } from '../utils';
+import { getPosts, postSlug, postUrl, url } from '../utils';
 
 const { currentPath } = Astro.props as { currentPath: string };
 const posts = await getPosts();
@@ -37,7 +37,7 @@ const nav = [
         posts.map((post) => (
           <li>
             <a href={postUrl(post)} aria-current={isActive(postUrl(post)) ? 'page' : undefined} title={post.data.title}>
-              <span class='num'>{String(postNumber(post)).padStart(3, '0')}</span>
+              <span class='num'>{post.id.startsWith('github-weekly-') ? '周报' : postSlug(post).padStart(3, '0')}</span>
               {post.data.title}
             </a>
           </li>

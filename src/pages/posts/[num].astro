@@ -3,13 +3,13 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Comments from '../../components/Comments.astro';
 import { CATEGORIES } from '../../config';
-import { asset, formatDate, getPosts, postNumber, postUrl, readingMinutes, url } from '../../utils';
+import { asset, formatDate, getPosts, postSlug, postUrl, readingMinutes, url } from '../../utils';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
   return posts.map((post, i) => ({
-    params: { num: String(postNumber(post)) },
-    // posts 按编号倒序：i-1 是更新的一篇，i+1 是更早的一篇
+    params: { num: postSlug(post) },
+    // i-1 是更新的一篇，i+1 是更早的一篇
     props: { post, newer: posts[i - 1], older: posts[i + 1] },
   }));
 }
@@ -41,5 +41,5 @@ const { title, date, category, tags, description, cover } = post.data;
     {newer ? <a href={postUrl(newer)}>{newer.data.title} →</a> : <span />}
   </nav>
 
-  <Comments term={String(postNumber(post))} />
+  <Comments term={postSlug(post)} />
 </Base>

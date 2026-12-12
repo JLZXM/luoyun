@@ -2,8 +2,8 @@ import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 const posts = defineCollection({
-  // 文件名形如 001-你好世界.md，开头的序号就是文章编号和 URL
-  loader: glob({ pattern: '**/[0-9]*.md', base: './src/content/posts' }),
+  // 普通文章沿用序号，周报独立按日期命名，避免待审 PR 占用下一篇文章的编号。
+  loader: glob({ pattern: ['**/[0-9]*.md', 'github-weekly-????-??-??.md'], base: './src/content/posts' }),
   schema: z.object({
     title: z.string(),
     date: z.coerce.date(),

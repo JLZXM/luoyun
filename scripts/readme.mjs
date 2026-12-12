@@ -7,19 +7,21 @@ const siteUrl = (process.env.SITE_URL || '').replace(/\/$/, '') + (process.env.B
 
 const posts = fs
   .readdirSync(dir)
-  .filter((f) => /^\d+.*\.md$/.test(f))
+  .filter((f) => /^(?:\d+.*|github-weekly-\d{4}-\d{2}-\d{2})\.md$/.test(f))
   .map((f) => {
     const fm = fs.readFileSync(`${dir}/${f}`, 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
     const get = (k) => fm.match(new RegExp(`^${k}:\\s*(.*)$`, 'm'))?.[1]?.trim() ?? '';
-    return { num: Number.parseInt(f, 10), file: f, title: get('title'), category: get('category'), draft: get('draft') === 'true' };
+    const slug = f.startsWith('github-weekly-') ? f.slice(0, -3) : String(Number.parseInt(f, 10));
+    return { slug, file: f, date: Date.parse(get('date')), title: get('title'), category: get('category'), draft: get('draft') === 'true' };
   })
   .filter((p) => !p.draft)
-  .sort((a, b) => b.num - a.num);
+  .sort((a, b) => b.date - a.date || b.slug.localeCompare(a.slug, 'en', { numeric: true }));
 
 const list = posts
   .map((p) => {
-    const link = siteUrl ? `${siteUrl}/posts/${p.num}/` : `src/content/posts/${encodeURIComponent(p.file)}`;
-    return `* [${String(p.num).padStart(3, '0')} · ${p.title}](${link}) \`${names[p.category] ?? p.category}\``;
+    const link = siteUrl ? `${siteUrl}/posts/${p.slug}/` : `src/content/posts/${encodeURIComponent(p.file)}`;
+    const prefix = p.slug.startsWith('github-weekly-') ? '' : `${p.slug.padStart(3, '0')} · `;
+    return `* [${prefix}${p.title}](${link}) \`${names[p.category] ?? p.category}\``;
   })
   .join('\n');
 
