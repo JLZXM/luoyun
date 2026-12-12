@@ -81,6 +81,16 @@ class WeeklyTest(unittest.TestCase):
         for token in ("<", "[", "\n"):
             self.assertNotIn(token, text)
 
+    @patch("generate_weekly.gemini", side_effect=TimeoutError)
+    @patch("generate_weekly.fetch", return_value=list(ITEMS.items()))
+    @patch.dict("os.environ", {"GEMINI_API_KEY": "dummy"})
+    def test_preview_cannot_silently_fall_back(self, fetch, gemini):
+        with TemporaryDirectory() as directory, patch.object(sys, "argv", [
+                "generate_weekly.py", "--require-gemini", "--output-dir", directory]):
+            with self.assertRaisesRegex(RuntimeError, "TimeoutError"):
+                weekly.main()
+            self.assertFalse(list(Path(directory).iterdir()))
+
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--sample"]:
