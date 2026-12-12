@@ -1,0 +1,125 @@
+name: GitHub 工具周报
+
+on:
+  schedule:
+    - cron: '0 2 * * 5' # 北京时间周五 10:00
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/weekly-tools.yml'
+      - 'scripts/*weekly*.py'
+      - 'src/content/posts/github-weekly-*.md'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s scripts -p 'test_weekly.py'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build with a sample issue
+        run: |
+          python scripts/test_weekly.py --sample
+          npm run build
+          test -f dist/posts/github-weekly-2000-01-07/index.html
+          grep -Fq '/luoyun/posts/github-weekly-2000-01-07/' dist/rss.xml
+          npm run readme
+          grep -Fq '/luoyun/posts/github-weekly-2000-01-07/' README.md
+        env:
+          SITE_URL: https://jlzxm.github.io
+          BASE_PATH: /luoyun
+
+  weekly:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency: weekly-tools
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check for an existing issue
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(TZ=Asia/Shanghai date +%F)
+          branch="weekly-tools/$day"
+          file="src/content/posts/github-weekly-$day.md"
+          previous=$(gh pr list --base main --head "$branch" --state all --json url --jq '.[0].url // empty')
+          if [[ -n "$previous" || -e "$file" ]]; then
+            echo "已处理过 $day，保留原稿 $previous" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.issue.outputs.day
+        with:
+          python-version: '3.12'
+      - name: Generate Markdown
+        if: steps.issue.outputs.day
+        id: generate
+        env:
+          DAY: ${{ steps.issue.outputs.day }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python scripts/generate_weekly.py --date "$DAY"
+      - uses: actions/setup-node@v4
+        if: steps.issue.outputs.day
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify the article before opening a PR
+        if: steps.issue.outputs.day
+        env:
+          DAY: ${{ steps.issue.outputs.day }}
+          SITE_URL: https://jlzxm.github.io
+          BASE_PATH: /luoyun
+        run: |
+          npm ci
+          npm run build
+          test -f "dist/posts/github-weekly-$DAY/index.html"
+          grep -Fq "/luoyun/posts/github-weekly-$DAY/" dist/rss.xml
+      - name: Open a review PR
+        if: steps.issue.outputs.day
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAY: ${{ steps.issue.outputs.day }}
+          FILE: ${{ steps.issue.outputs.file }}
+          BRANCH: ${{ steps.issue.outputs.branch }}
+          MODE: ${{ steps.generate.outputs.mode }}
+        run: |
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -- "$FILE"
+          git commit -m "post: GitHub 工具周报 $DAY"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "GitHub 工具周报 · $DAY" --body-file - <<EOF
+          $MODE。本站已通过 Astro 构建和 RSS 链接检查。
+
+          - [ ] 对照仓库核实用途、许可及亮点，删掉不合适或重复的工具。
+          - [ ] 补充中文介绍，可选一两项写实际体验或加截图。
+          - [ ] 核对摘要、条目数和分类，确认后合并到 main 发布。
+          EOF

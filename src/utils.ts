@@ -13,18 +13,19 @@ export function asset(src: string) {
   return src.startsWith('/') ? url(src) : src;
 }
 
-export function postNumber(post: Post) {
-  return Number.parseInt(post.id, 10);
+export function postSlug(post: Post) {
+  return post.id.startsWith('github-weekly-') ? post.id : String(Number.parseInt(post.id, 10));
 }
 
 export function postUrl(post: Post) {
-  return url(`/posts/${postNumber(post)}/`);
+  return url(`/posts/${postSlug(post)}/`);
 }
 
-// 已发布文章，按编号倒序（最新在前）
+// 同日文章仍按编号倒序，周报使用独立的日期标识。
 export async function getPosts() {
   const posts = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
-  return posts.sort((a, b) => postNumber(b) - postNumber(a));
+  return posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime()
+    || postSlug(b).localeCompare(postSlug(a), 'en', { numeric: true }));
 }
 
 export function formatDate(date: Date) {
