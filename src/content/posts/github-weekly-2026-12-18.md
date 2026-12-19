@@ -3,78 +3,44 @@ title: GitHub 工具周报 · 2026-12-18
 date: 2026-12-18
 category: tools
 tags: [GitHub, 开源工具, 周报]
-description: 从 GitHub 周榜挑出 Argus、alloy、LobsterAI 等 8 个工具。
+description: 这期选了 3 个工具。用 Argus 回看卡顿现场，用 Magnitude 在本地跑模型，用 Orca 分开处理并行的代码改动。
 draft: false
 ---
 
-本期从 [GitHub Trending 周榜](https://github.com/trending?since=weekly) 中选出 8 个工具。介绍根据项目公开说明整理，点击项目名可查看源码和使用文档。
+电脑突然卡了半分钟。等你打开任务管理器，CPU 占用已经回到了个位数。这个时候，最想点的可能是一个“倒退 30 秒”的按钮。
 
-## 🛠️ 效率与桌面工具
+这期先看能帮你回看现场的 **Argus**，再聊两个做 AI 开发时容易碰到的问题。显存装不下模型怎么办？两个助手同时改一个仓库，怎么分开看它们的改动？
+
+3 个项目都出现在 12 月 19 日复核的 [GitHub Trending 周榜](https://github.com/trending?since=weekly) 上。周榜滚动更新，下面按使用场景排列。功能依据项目文档和发布记录整理，未做本机性能实测。
+
+## 🛠️ 桌面与性能排查
 
 ### [Ray-lea/Argus](https://github.com/Ray-lea/Argus)
 
-解决 Windows 系统任务管理与性能监控问题。
+Argus 是一款 Windows 任务管理器。它的历史页可以直接点选曲线上的某个时刻，查看当时最忙的进程。项目文档写的是默认保留 30 天的记录。
 
-- **核心亮点**　基于 Rust 和 GPUI Kit 构建，提供现代化的 Windows 桌面任务监控界面与性能分析能力。
+**怎么用这条线索？** 假设下午 3 点编译时卡了一次，先点峰值，再点两分钟前编译还算流畅的位置。如果两个时刻排在第一位的都是编译器，倒值得看看第二、第三名多了谁。
 
-<!-- TODO: 补充个人试用体验或截图 -->
+前提是当时已经在采集。忙碌的进程只能给出排查方向，要确认界面线程究竟在等什么，还要看更细的跟踪记录。
 
-### [flectar/mail](https://github.com/flectar/mail)
+[版本记录 v0.9.1](https://github.com/Ray-lea/Argus/releases/tag/v0.9.1) · [AGPL-3.0-or-later](https://github.com/Ray-lea/Argus/blob/main/LICENSE)
 
-解决桌面邮件客户端资源占用高与启动慢的问题。
+## 🤖 本地模型与 AI 开发
 
-- **核心亮点**　原生高性能桌面邮件客户端，具备即时启动体验，空闲时仅占用约 20 MB 内存。
+### [magnitudedev/magnitude](https://github.com/magnitudedev/magnitude)
 
-<!-- TODO: 补充个人试用体验或截图 -->
+想在自己的电脑上跑一个大模型，先看它的结构。混合专家模型（MoE）每生成一个词元，通常只会用到一部分专家。Magnitude 利用这个特点，把常用部分放在显存里，其余部分分放到内存和 SSD，提前把预计要用的专家读进来。
 
-## ⌨️ CLI 与开发神器
+**值得测的是等待时间。** 拿同一段代码连续问两个问题，分别记下第一次等多久才开始出字、追问时输出是否流畅。数据来不及从 SSD 读进来，生成就可能停顿。换成每一步都要用到大部分权重的稠密模型，也别照搬这套预期。
 
-### [grafana/alloy](https://github.com/grafana/alloy)
+[CLI 0.3.40 发布记录](https://github.com/magnitudedev/magnitude/releases/tag/%40magnitudedev%2Fcli%400.3.40) · [Apache-2.0](https://github.com/magnitudedev/magnitude/blob/main/LICENSE)
 
-解决分布式系统的日志与遥测数据采集分析问题。
+### [stablyai/orca](https://github.com/stablyai/orca)
 
-- **核心亮点**　基于 OpenTelemetry Collector 打造，支持可编程管道，用于构建高效的遥测数据采集与分析流水线。
+一个助手在修解析器，另一个在补回归测试。如果共用一个目录，测试突然通过了，很难说清它跑的是哪一版代码。
 
-<!-- TODO: 补充个人试用体验或截图 -->
+Orca 可以用 Git worktree 给两个任务各开一个工作目录，还能在差异视图里选中具体的代码行，把意见发回给对应的助手。
 
-### [d2lang/d2](https://github.com/d2lang/d2)
+**把两份改动合起来之前，先留一次失败记录。** 让写测试的助手在旧代码上复现问题，再把同一份测试放到修复分支跑一遍。两个目录仍可能共用同一个数据库或服务端口，涉及这些资源时记得单独配置。
 
-解决软件架构与技术文档图表的自动化绘制问题。
-
-- **核心亮点**　现代声明式图表脚本语言，可直接将纯文本描述解析转化为高质量的技术架构图与关系图。
-
-<!-- TODO: 补充个人试用体验或截图 -->
-
-### [aquasecurity/trivy](https://github.com/aquasecurity/trivy)
-
-解决容器、代码库与云环境的安全漏洞及配置检查问题。
-
-- **核心亮点**　全能型安全扫描工具，可精准检测容器、Kubernetes、代码仓库及云平台的漏洞、错误配置与密钥泄露。
-
-<!-- TODO: 补充个人试用体验或截图 -->
-
-### [vshulcz/deja-vu](https://github.com/vshulcz/deja-vu)
-
-解决 AI 编程工具历史会话日志的本地索引与检索问题。
-
-- **核心亮点**　提供零云端本地记忆能力，自动索引磁盘上的会话日志，集成本地 MCP 服务器并支持亚毫秒级搜索。
-
-<!-- TODO: 补充个人试用体验或截图 -->
-
-## 🤖 AI 工具与工作流
-
-### [netease-youdao/LobsterAI](https://github.com/netease-youdao/LobsterAI)
-
-解决桌面办公自动化与多端跨平台任务协同执行问题。
-
-- **核心亮点**　本地优先的桌面 AI Agent，支持原生 Office 文档编辑与浏览器操作，并可通过微信、飞书、钉钉等工具进行远程操控。
-
-<!-- TODO: 补充个人试用体验或截图 -->
-
-### [weave-os/router](https://github.com/weave-os/router)
-
-解决 AI 智能体系统模型路由延迟高与调用成本大的问题。
-
-- **核心亮点**　针对 Agentic 系统的模型路由器，可在 50 毫秒内将提示词精准分发至最适模型，只需修改 Endpoint 即可显著降低成本。
-
-<!-- TODO: 补充个人试用体验或截图 -->
+[版本记录 v1.4.314](https://github.com/stablyai/orca/releases/tag/v1.4.314) · [MIT](https://github.com/stablyai/orca/blob/main/LICENSE)
