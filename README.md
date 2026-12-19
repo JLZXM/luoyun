@@ -5,6 +5,7 @@
 ## 文章目录
 
 <!-- POSTS:START -->
+* [GitHub 工具周报 · 2026-12-18](https://jlzxm.github.io/luoyun/posts/github-weekly-2026-12-18/) `工具`
 * [GitHub 工具周报 · 2026-12-12](https://jlzxm.github.io/luoyun/posts/github-weekly-2026-12-12/) `工具`
 * [004 · 好用的工具清单（持续更新）](https://jlzxm.github.io/luoyun/posts/4/) `工具`
 * [003 · 我的 AI 工作流 v1](https://jlzxm.github.io/luoyun/posts/3/) `AI`
