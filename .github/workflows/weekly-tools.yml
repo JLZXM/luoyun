@@ -42,6 +42,30 @@ jobs:
           SITE_URL: https://jlzxm.github.io
           BASE_PATH: /luoyun
 
+  # 从功能分支手动试跑，只验证 Gemini 并提供预览，绝不改动同日 PR。
+  preview:
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate a preview with Gemini (no fallback)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python scripts/generate_weekly.py --require-gemini --output-dir preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-preview
+          path: preview/github-weekly-*.md
+          if-no-files-found: error
+          retention-days: 2
+
   weekly:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: check
